@@ -4,13 +4,13 @@ import {fileURLToPath} from 'node:url';
 import {filterLocationStatus} from '../src/location-status.mjs';
 
 const port=8796, host='127.0.0.1', origin='http://'+host+':'+port;
-const types={json:'application/json',html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',bin:'application/octet-stream',zip:'application/zip',txt:'text/plain'};
+const types={ttf:'font/ttf',json:'application/json',html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',bin:'application/octet-stream',zip:'application/zip',txt:'text/plain'};
 // A stable secure-context loopback origin enables service workers and device storage.
 // Only static files are served. Location never passes through HTTP.
 export function mapsServer(){
   return createServer(async(req,res)=>{
     const name=req.url==='/'?'index.html':req.url.slice(1);
-    const ext=/^[a-zA-Z0-9-]+\.(html|json|js|css|svg|zip|bin|txt)$/.exec(name)?.[1];
+    const ext=/^[a-zA-Z0-9-]+\.(html|ttf|json|js|css|svg|zip|bin|txt)$/.exec(name)?.[1];
     if(req.method!=='GET'||req.headers.host!==host+':'+port||!ext){
       res.writeHead(404).end();return;
     }

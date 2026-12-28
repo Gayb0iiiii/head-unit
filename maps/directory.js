@@ -122,6 +122,8 @@ async function tracks(state={mode:'Discover',region:'',query:'',scroll:0,limit:2
   if(!matches.length)el('p','No matches. Try another region or list.',list)
   for(const {t,d} of matches.slice(0,state.limit)){
    const b=textButton(list,'',()=>{remember();showDrive(t,restore)})
+   const badge=el('i','',b);badge.className='terrain-icon'
+   badge.innerHTML=icon(/beach|bay|coast|reef|river|lagoon/i.test(t.name)?'waves':/forest|woodland|bush/i.test(t.terrain)?'trees':'mountain')
    el('strong',t.name,b)
    el('small',[near?distance(d)+' to '+t.point.toLowerCase():'',t.region,t.status!=='check'?t.status:t.grade,t.distance||t.terrain.split(' · ')[0]].filter(Boolean).join(' · '),b)
   }

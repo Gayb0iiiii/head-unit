@@ -88,3 +88,91 @@ aside:has(.facts) .warning{margin:12px 0}
  aside:has(.discover) footer{margin:2px 0}
  aside:has(.discover) .region{margin:6px 0}
 }
+
+/* Westward shell */
+@font-face{font-family:DM;src:url(dm.ttf) format('truetype');font-weight:100 1000;font-display:swap}
+body,body.dark{--bg:rgba(28,32,35,.97);--soft:#ffffff0e;--green:#ffad6b;--mute:#b9c0c4;--edge:#ffffff19;--accent:#ffa460;color:#f8f7f4;font:500 16px DM,-apple-system,sans-serif;letter-spacing:-.2px}
+body.dark{--bg:#111619f5;--mute:#acb3b5;--accent:#ed9b5f;color:#dedfdd}
+#map .leaflet-tile-pane{filter:saturate(.62) contrast(.95) brightness(1.02)}
+.dark #map .leaflet-tile-pane{filter:invert(1) hue-rotate(170deg) saturate(.48) brightness(.94)}
+aside,nav,output{border:1px solid var(--edge);box-shadow:0 9px 28px #18222e33,0 2px 6px #1113;backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px)}
+aside{width:354px;left:max(20px,env(safe-area-inset-left));top:20px;border-radius:24px;max-height:calc(100dvh - 40px);padding:0 16px 12px;scrollbar-width:thin;scrollbar-color:#858786 transparent;scroll-padding-top:62px}
+aside header,aside:has(.discover) header{position:sticky;z-index:5;top:0;padding:10px 0;background:var(--bg);margin:0;font-size:23px;font-weight:730;gap:10px}
+aside:has(section[hidden]){padding-bottom:0}
+.logo{background:none;width:35px;height:35px}
+.logo svg{transform:none;fill:var(--accent);stroke:none;width:35px;height:32px}
+time{font-size:15px;color:#dde1e3;letter-spacing:.1px;font-variant-numeric:tabular-nums}
+#toggle{min-width:42px;min-height:42px;border-radius:50%;background:var(--soft)}
+button svg,span svg{stroke-width:1.85}
+button{letter-spacing:-.25px;transition:background-color .15s}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+form{border:1px solid var(--edge);background:#ffffff10;border-radius:14px;color:var(--mute)}
+form input{color:inherit;height:48px}
+input::placeholder{color:var(--mute);opacity:1}
+input,select{color-scheme:dark}
+footer{margin:9px 0;gap:3px}
+footer button{font-size:14px;gap:6px;font-weight:600;color:var(--mute);border-radius:12px;min-height:44px}
+footer button svg{width:18px;height:18px}
+footer button.active,footer button.active:hover{background:#ffa4601a;color:var(--accent)}
+#results button.primary,.modes button[aria-pressed=true],.track-entry{color:#201e1b;background:var(--accent)}
+#results button.primary:hover,.track-entry:hover{background:#ffba7e}
+#results .ranges{position:relative;isolation:isolate;overflow:hidden;min-height:86px;background:#fbb268 url(ranges.svg) center right/cover no-repeat;color:#271d17;gap:10px;padding:0 16px;border-radius:15px;justify-content:start;text-align:left;font-size:19px;font-weight:780}
+.ranges:before{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(90deg,#fbb268 0%,#fbb268 31%,transparent 62%)}
+.ranges:hover{filter:brightness(1.06)}
+.ranges svg{width:28px;height:28px;stroke-width:2}
+.ranges small{font-size:13px;margin:1px 0;color:#56311d;font-weight:550}
+h3{margin:20px 0 8px 4px;font-size:12px;letter-spacing:1.55px;color:var(--mute);text-transform:uppercase;font-weight:720}
+.row{letter-spacing:-.28px;padding:10px 4px;gap:13px;font-size:16px}
+.row+.row,.track-list button{border-top:1px solid var(--edge)}
+.row small,.track-list small{font-size:13.5px;margin-top:2px}
+.pin{background:var(--tone,#c15e31);width:42px;height:42px;border:2.5px solid #fff;box-shadow:0 2px 6px #17263553}
+.row .pin{border:0;box-shadow:none;border-radius:13px;background:color-mix(in srgb,var(--tone) 25%,#272c30);color:color-mix(in srgb,var(--tone) 42%,white)}
+.leaflet-tooltip.place-name{border:none;background:#1f262bf2;color:#fff;font:600 13px DM,sans-serif;border-radius:9px;padding:5px 9px;box-shadow:0 2px 5px #0002}
+.place-name:before{display:none}
+nav{right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));padding:3px;border-radius:19px}
+nav button+button{border-top:1px solid var(--edge)}
+nav button:first-child{color:var(--accent)}
+nav button:first-child svg{fill:currentColor}
+nav button svg{width:24px;height:24px}
+nav button:hover{background:#ffffff12}
+.leaflet-popup-content,.dark .leaflet-popup-content{color:inherit;font:600 15px DM,sans-serif}
+.leaflet-popup-tip{background:#1c2023}
+#results .warning{background:#ffac681c;color:#ffd0a5;line-height:1.5;padding:13px}
+#results>button:first-child:not(.row),#results a{color:var(--accent)}
+.track-list button{padding:14px 5px;text-align:left}
+.track-list button strong{font-weight:650}
+.region{border:1px solid var(--edge)}
+.region option{background:#242a2d}
+.facts{gap:14px 10px}
+.modes{margin-bottom:4px}
+#results>small{margin:9px 0}
+#results p,.facts dd{line-height:1.5}
+#origin,.dark #origin{color:var(--accent)}
+output{border-radius:16px}
+@media(max-width:700px) and (orientation:portrait){
+ aside{top:auto;bottom:max(18px,env(safe-area-inset-bottom));left:10px;width:calc(100% - 20px);padding:0 14px 10px;max-height:48dvh}
+ aside:has(.ranges){max-height:38dvh}
+ aside header,aside:has(.discover) header{font-size:21px;padding:7px 0}
+ #results .ranges{min-height:75px}
+ nav{top:max(14px,env(safe-area-inset-top));right:13px}
+ nav button{width:46px;height:46px}
+ input{min-width:0}
+ h3{margin:13px 0 4px 3px}
+ footer{margin:6px 0}
+}
+@media(max-height:530px) and (orientation:landscape){
+ aside{width:min(316px,48vw);top:8px;left:max(9px,env(safe-area-inset-left));max-height:calc(100dvh - 16px);padding-inline:12px}
+ header{padding:5px 0}
+ nav{top:9px}nav button{height:44px}
+ footer button{gap:4px;font-size:13px}
+}
+.ranges:before{background:linear-gradient(90deg,#fbb268 0%,#fbb268 37%,transparent 64%)}
+.discover button:has(.terrain-icon){display:grid;grid-template-columns:40px 1fr;column-gap:12px;row-gap:3px;align-items:center;padding:13px 4px}
+.discover button small{margin:0}
+.terrain-icon{grid-row:1/3;display:grid;place-items:center;border-radius:12px;background:#ffac621a;color:#ffb074;width:40px;height:40px}
+.terrain-icon:has([href$="#waves"]){color:#95caff;background:#6699ff20}
+.terrain-icon:has([href$="#trees"]){color:#95d8af;background:#7be5b218}
+@media(max-width:700px) and (orientation:portrait){
+ aside:has(.ranges){max-height:min(46dvh,360px)}
+ .leaflet-tooltip.place-name{font-size:12px;padding:5px 7px}
+}

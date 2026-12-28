@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s), icon=id=>'<svg aria-hidden="true"><use href="sprite.svg#'+id+'"/></svg>', out=$('#results'), field=$('input')
-const places=[['Kings Park',-31.9618,115.843,'trees','#288560','Botanic Garden'],['Elizabeth Quay',-31.9582,115.8577,'waves','#2476ba','Perth waterfront'],['Fremantle Markets',-32.0562,115.749,'shopping-basket','#bd6329','South Terrace'],['Cottesloe Beach',-31.9939,115.7516,'umbrella','#7661ba','Marine Parade'],['Perth Airport',-31.9403,115.974,'plane','#426580','Terminal 1']]
+const places=[['Kings Park',-31.9618,115.843,'trees','#327854','Botanic Garden'],['Elizabeth Quay',-31.9582,115.8577,'waves','#2b70ae','Perth waterfront'],['Fremantle Markets',-32.0562,115.749,'shopping-basket','#bd5c25','South Terrace'],['Cottesloe Beach',-31.9939,115.7516,'umbrella','#7957a5','Marine Parade'],['Perth Airport',-31.9403,115.974,'plane','#426580','Terminal 1']]
 const map=L.map('map',{zoomControl:false,attributionControl:false}), mobile=()=>matchMedia('(max-width:700px) and (orientation:portrait)').matches
 L.control.attribution({prefix:false,position:'bottomright'}).addTo(map)
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© <a href="https://osm.org/copyright">OpenStreetMap</a>'}).addTo(map)
@@ -14,14 +14,48 @@ function button(parent,label,id,action,cls=''){
  const b=document.createElement('button');b.className=cls;b.ariaLabel=label;b.innerHTML=icon(id);b.onclick=action;parent.append(b);return b
 }
 function expand(show=true){$('section').hidden=!show;$('#toggle').innerHTML=icon(show?'chevron-up':'chevron-down')}
-$('.logo').innerHTML=icon('navigation')
+$('.logo').innerHTML='<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M1 6h7l7 16 3-7 4 8-7 13zm14 0h7l6 13L34 1h6L28 35z"/></svg>'
 $('#toggle').onclick=()=>expand($('section').hidden);expand()
 function clock(){$('time').textContent=new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit',hour12:false})}clock();setInterval(clock,10000)
 function reset(){map.closePopup();if(typeof clearDrive==='function'){settingOrigin=false;clearDrive()}field.placeholder="Search places or addresses";field.oninput=null;field.onkeydown=null;field.onsearch=null;field.form.onsubmit=placeSearch;serial++;expand();out.replaceChildren();pins.clearLayers();if(line)line.remove();current=null;$('aside').scrollTop=0}
 function el(tag,text,parent=out){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+let pinFrame
+function queuePinLayout(){
+ cancelAnimationFrame(pinFrame)
+ pinFrame=requestAnimationFrame(()=>{
+  const occupied=[$('aside').getBoundingClientRect(),$('nav').getBoundingClientRect()]
+  const overlap=(a,b)=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom
+  const labels=[]
+  pins.eachLayer(m=>{
+   if(!m.getTooltip?.()||!m.getElement?.())return
+   const icon=m.getElement(),label=m.getTooltip().getElement()
+   if(!label?.classList.contains('place-name'))return
+   const r=icon.getBoundingClientRect()
+   const visible=!occupied.some(b=>overlap(r,b))
+   icon.style.visibility=visible?'':'hidden'
+   label.style.visibility='hidden'
+   if(visible){occupied.push(r);labels.push(label)}
+  })
+  for(const label of labels){
+   const r=label.getBoundingClientRect()
+   if(r.left>=5&&r.right<=innerWidth-5&&!occupied.some(b=>overlap(r,b))){
+    label.style.visibility='visible';occupied.push(r)
+   }
+  }
+ })
+}
+map.on('moveend resize',queuePinLayout)
+new ResizeObserver(queuePinLayout).observe($('aside'))
 function pin(p){
- const html='<span class="pin" style="background:'+(p[4]||'#006f65')+'">'+icon(p[3]||'map-pin')+'</span>'
- L.marker(pt(p),{icon:L.divIcon({html,className:'',iconSize:[44,44]})}).addTo(pins).on('click',()=>select(p))
+ const html='<span class="pin" style="--tone:'+(p[4]||'#c45a24')+'">'+icon(p[3]||'map-pin')+'</span>'
+ const mark=L.marker(pt(p),{title:p[0],icon:L.divIcon({html,className:'place-marker',iconSize:[42,42]})}).addTo(pins).on('click',()=>select(p))
+ if(places.includes(p)){
+  const label=document.createElement('b');label.textContent=p[0]
+  const left=p===places[0]||p===places[4]
+  mark.bindTooltip(label,{direction:left?'left':'right',offset:[left?-18:18,0],permanent:true,className:'place-name',opacity:1})
+  mark.on('add',queuePinLayout)
+  queuePinLayout()
+ }
  return html
 }
 function list(items){
@@ -40,7 +74,10 @@ function home(tab=0){
  ;['Explore','Saved','Offline'].forEach((name,i)=>button(bar,name,['compass','bookmark','cloud-download'][i],()=>home(i),i===tab?'active':'').append(name))
  if(!tab){
  const entry=button(out,'4WD tracks','mountain',()=>tracks(),'track-entry')
- entry.append('4WD tracks');el('small','Western Australia',entry)
+ entry.classList.add('ranges')
+ const title=el('div','4WD tracks',entry)
+ el('small','Western Australia',title)
+ el('h3','Around Perth')
  list(places)
  }
  else if(tab===1){list(saved);if(!saved.length)el('p','Choose a place or tap the map to save a pin.')}
@@ -142,7 +179,12 @@ button(nav,'Use my location','navigation',async()=>{
 if(window.westwardHost||parent!==window)button(nav,'Close Maps','x',()=>window.westwardHost?window.westwardHost.close():parent.postMessage('close-westward','*'))
 button(nav,'Zoom in','plus',()=>map.zoomIn())
 button(nav,'Zoom out','minus',()=>map.zoomOut())
-button(nav,'Day or night','moon',e=>e.currentTarget.innerHTML=icon(document.body.classList.toggle('dark')?'sun':'moon'))
+document.body.classList.toggle('dark',localStorage.westwardNight==='true')
+button(nav,'Day or night',document.body.classList.contains('dark')?'sun':'moon',e=>{
+ const night=document.body.classList.toggle('dark')
+ localStorage.westwardNight=String(night)
+ e.currentTarget.innerHTML=icon(night?'sun':'moon')
+})
 let busy=false
 async function sync(force=false){
  if(busy)return
@@ -170,7 +212,10 @@ async function sync(force=false){
 }
 const initial=JSON.parse(localStorage.mapView||'null')
 if(initial)map.setView(initial.center,initial.zoom)
-else map.setView(start,12)
+else {
+ map.setView(mobile()?[-31.961,115.85]:[-32.003,115.86],!mobile()&&innerWidth<1120?11:12)
+ if(!mobile())map.panBy([-Math.round(($('aside').getBoundingClientRect().right-80)/2),0],{animate:false})
+}
 map.on('moveend',()=>{try{localStorage.mapView=JSON.stringify({center:map.getCenter(),zoom:map.getZoom()})}catch{}})
-home();sync();window.addEventListener('online',()=>sync())
+home();if(!initial&&mobile())map.panBy([0,Math.round(($('aside').getBoundingClientRect().height+18)/2)],{animate:false});sync();window.addEventListener('online',()=>sync())
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
