@@ -1,0 +1,219 @@
+// Unchanged WA starter archive. Geometry is [latitude, longitude] at precision 6.
+let archive
+const decodeJSON=buf=>JSON.parse(fflate.strFromU8(buf))
+function decodeLine(text){
+ let offset=0,lat=0,lng=0
+ function delta(){
+  let bits=0,shift=0,c
+  do{c=text.charCodeAt(offset++)-63;bits|=(c&31)<<shift;shift+=5}while(c>=32)
+  return (bits&1)?~(bits>>1):bits>>1
+ }
+ const points=[]
+ while(offset<text.length){lat+=delta();lng+=delta();points.push([lat/1e6,lng/1e6])}
+ return points
+}
+async function atlas(){
+ if(!archive)archive=fetch('./atlas.zip').then(async r=>{
+  if(!r.ok)throw Error()
+  const files=fflate.unzipSync(new Uint8Array(await r.arrayBuffer()))
+  const index=decodeJSON(files['index.json'])
+  const cache=new Map()
+  function cell(name){
+   if(!cache.has(name)){
+    if(cache.size>=12)cache.delete(cache.keys().next().value)
+    cache.set(name,decodeJSON(files[name+'.json']))
+   }
+   return cache.get(name)
+  }
+  return {index,cell,files}
+ }).catch(err=>{archive=null;throw err})
+ return archive
+}
+function trackRow(box,name,detail,click){
+ const b=el('button',name,box);el('small',detail,b);b.onclick=click
+}
+function warning(){el('p','Historical reference only. Check closures, permits and conditions before travel.').className='warning'}
+async function tracks(query=''){
+ reset();field.value=query;field.placeholder='Track, alias or area'
+ const id=serial
+ const bar=el('footer','')
+ button(bar,'Explore','arrow-left',()=>home()).append('Explore')
+ button(bar,'Trips','route',trips).append('Trips')
+ const count=el('small','Opening WA atlas…')
+ const near=button(out,'Near map centre','locate-fixed',nearby,'track-entry')
+ near.append('Near map centre');near.disabled=true
+ const list=el('div','');list.className='track-list'
+ let data
+ field.form.onsubmit=e=>{e.preventDefault();field.blur()}
+ try{data=await atlas()}catch{count.textContent='Atlas unavailable. Reconnect and retry.';return}
+ if(serial!==id)return
+ const {index,cell}=data
+ near.disabled=false
+ function show(items,caption){
+  list.replaceChildren();count.textContent=caption
+  let n=0
+  function more(){
+   for(const {g,d} of items.slice(n,n+30)){
+    const detail=[d!=null?d.toFixed(1)+' km':g.area.slice(0,2).join(', '),g.count+' sections',g.sources.join(' / ')].filter(Boolean).join(' · ')
+    trackRow(list,g.n,detail,()=>detailView(g,cell,field.value))
+   }
+   n+=30
+   if(items.length>n){const next=button(list,'More results','plus',()=>{next.remove();more()});next.append('More results')}
+  }
+  more()
+ }
+ function search(){
+  const q=field.value.trim().toLowerCase()
+  const matches=index.groups.filter(g=>[g.n,...g.a,...g.area].join(' ').toLowerCase().includes(q))
+  matches.sort((a,b)=>Number(b.n.toLowerCase().startsWith(q))-Number(a.n.toLowerCase().startsWith(q))||Number(!!b.guide)-Number(!!a.guide)||a.n.localeCompare(b.n))
+  show(matches.map(g=>({g})),matches.length.toLocaleString()+' WA track groups · Historical atlas')
+ }
+ function nearby(){
+  const center=map.getCenter(),dist=new Map()
+  for(const name of Object.keys(index.tiles)){
+   const [a,b]=name.split('-').map(Number)
+   if(Math.abs(-center.lat-a-.5)>1.6||Math.abs(center.lng-b-.5)>1.6)continue
+   for(const [key,,,,,encoded] of cell(name)){
+    for(const [lat,lng] of decodeLine(encoded)){
+     const d=Math.hypot(center.lat-lat,(center.lng-lng)*Math.cos(center.lat*Math.PI/180))*111.2
+     if(d<(dist.get(key)??100))dist.set(key,d)
+    }
+   }
+  }
+  const items=index.groups.filter(g=>dist.has(g.id)).map(g=>({g,d:dist.get(g.id)})).sort((a,b)=>a.d-b.d).slice(0,40)
+  show(items,items.length?'Closest mapped points · Approx. straight-line distance':'No mapped points found nearby')
+ }
+ field.oninput=search;search()
+}
+function detailView(g,cell,q){
+ reset();field.value=''
+ button(out,'Back to tracks','arrow-left',()=>tracks(q)).append('4WD tracks')
+ el('h2',g.n);el('small',[...g.a,...g.area].join(' · '));warning()
+ const meta=el('p',g.count+' sections · Select a line for source and access details.')
+ const details=el('details','')
+ el('summary','Section details',details)
+ const sections=el('div','',details);sections.className='track-list'
+ const bounds=L.latLngBounds([]),renderer=L.canvas({padding:.3})
+ pins.addLayer(renderer)
+ for(const f of g.files)for(const [key,src,ref,info,flag,encoded] of cell(f)){
+  if(key!==g.id)continue
+  const points=decodeLine(encoded)
+  const path=L.polyline(points,{renderer,color:/access (no|private)/i.test(info)?'#ba2933':'#b15313',weight:5,bubblingMouseEvents:false}).addTo(pins)
+  bounds.extend(path.getBounds())
+  trackRow(sections,src+' '+ref,info||'No access information',()=>{details.open=false;fit(path.getBounds());path.fire('click')})
+  path.on('click',()=>{expand();meta.textContent=src+' '+ref+' · '+(info||'No access information');meta.scrollIntoView({block:'nearest'})})
+ }
+ if(bounds.isValid())fit(bounds)
+}
+
+// Foreground logs remain private to this browser profile. A lost fix breaks the line.
+const logs=JSON.parse(localStorage.westwardTrips||'[]')
+let recording=null, timer, sampling=false
+function saveLogs(){
+ try{localStorage.westwardTrips=JSON.stringify(logs)}
+ catch{stopTrip();notify('Storage full. Export your current trip before closing.')}
+}
+const recorder=button(nav,'Recording · stop trip','circle-stop',()=>{stopTrip();trips()},'recording')
+recorder.hidden=true
+function stopTrip(){clearInterval(timer);recording=null;recorder.hidden=true}
+async function sample(){
+ const trip=recording
+ if(!trip||sampling)return
+ sampling=true
+ try{
+  const [lat,lng]=await getFix()
+  if(trip!==recording)return
+  const last=trip.points.at(-1)
+  if(!last||Date.now()-last[2]>30000||map.distance([lat,lng],last.slice(0,2))>=5){
+   trip.points.push([lat,lng,Date.now()]);saveLogs()
+  }
+  if($('#samples'))$('#samples').textContent=trip.points.length+' points · Recording'
+ }catch{if($('#samples'))$('#samples').textContent='Waiting for GPS · No new point'}
+ finally{sampling=false}
+}
+function trips(){
+ reset();field.value=''
+ button(out,'Back to tracks','arrow-left',()=>tracks()).append('4WD tracks')
+ el('h2','My trips')
+ el('small',recording?'Recording · '+recording.points.length+' points':'Keep Maps open and the screen awake while recording.').id='samples'
+ const b=button(out,recording?'Stop recording':'Record trip',recording?'circle-stop':'route',()=>{
+  if(recording)stopTrip()
+  else{
+   recording={name:'Drive '+new Date().toLocaleString('en-AU'),points:[]}
+   logs.unshift(recording);recorder.hidden=false;timer=setInterval(sample,5000);sample()
+  }
+  trips()
+ },'track-entry')
+ b.append(recording?'Stop recording':'Record trip')
+ const upload=el('input','');upload.type='file';upload.accept='.gpx';upload.hidden=true
+ button(out,'Import GPX','upload',()=>upload.click()).append('Import GPX')
+ upload.onchange=async()=>{
+  try{
+   const file=upload.files[0];if(file.size>5000000)throw Error()
+   const xml=new DOMParser().parseFromString(await file.text(),'application/xml')
+   if(xml.querySelector('parsererror'))throw Error()
+   const points=[]
+   for(const seg of xml.querySelectorAll('trkseg,rte')){
+    let first=true
+    for(const p of seg.querySelectorAll('trkpt,rtept')){
+     const lat=parseFloat(p.getAttribute('lat')),lng=parseFloat(p.getAttribute('lon'))
+     if(!(Math.abs(lat)<=90&&Math.abs(lng)<=180))throw Error()
+     points.push([lat,lng,Date.parse(p.querySelector('time')?.textContent)||null,first]);first=false
+    }
+   }
+   if(!points.length||points.length>50000)throw Error()
+   logs.push({name:file.name.slice(0,100),points});saveLogs();trips()
+  }catch{notify('Choose a valid GPX track or route under 5 MB and 50,000 points.')}
+ }
+ const box=el('div','');box.className='track-list'
+ for(const log of logs)trackRow(box,log.name,log.points.length+' points',()=>tripView(log))
+}
+function tripView(log){
+ reset();button(out,'Trips','arrow-left',trips).append('Trips');el('h2',log.name)
+ const segments=[]
+ for(const point of log.points){
+  const prev=segments.at(-1)?.at(-1)
+  if(!prev||point[3]||(point.length===3&&point[2]-prev[2]>45000))segments.push([])
+  segments.at(-1).push(point)
+ }
+ const bounds=L.latLngBounds([])
+ for(const seg of segments){
+  const coords=seg.map(p=>p.slice(0,2))
+  L.polyline(coords,{weight:5,color:'#007569'}).addTo(pins)
+  L.circleMarker(coords[0],{radius:5}).addTo(pins);bounds.extend(L.latLngBounds(coords))
+ }
+ if(bounds.isValid()){
+  button(out,'Export GPX','download',()=>{
+   const xml='<gpx version="1.1" creator="Westward" xmlns="http://www.topografix.com/GPX/1/1"><trk>'+segments.map(seg=>'<trkseg>'+seg.map(([a,b,t])=>'<trkpt lat="'+a+'" lon="'+b+'">'+(t?'<time>'+new Date(t).toISOString()+'</time>':'')+'</trkpt>').join('')+'</trkseg>').join('')+'</trk></gpx>'
+   const a=document.createElement('a');a.download='Westward.gpx';a.href=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }).append('Export GPX')
+  fit(bounds)
+ }
+ if(log!==recording)button(out,'Delete trip','trash-2',e=>{
+  e.currentTarget.textContent='Confirm delete'
+  e.currentTarget.onclick=()=>{logs.splice(logs.indexOf(log),1);saveLogs();trips()}
+ }).append('Delete trip')
+}
+
+window.westwardHost?.onHide(()=>{stopTrip();clearFix()})
+// Keep a useful local reference beneath track lines when online tiles are unavailable.
+async function offlineOverview(){
+ if(navigator.onLine)return
+ try{
+  const data=await atlas()
+  if(navigator.onLine||map.hasLayer(overview))return
+  const raw=decodeJSON(data.files['overview.json'])
+  const renderer=L.canvas({padding:.1})
+  overview.addLayer(renderer)
+  L.polyline(raw.roads.map(r=>decodeLine(r[1])),{renderer,color:'#829598',weight:1.5,interactive:false}).addTo(overview)
+  for(const [name,lat,lng] of raw.places){
+   L.circleMarker([lat,lng],{renderer,radius:2,color:'#445760',interactive:false}).addTo(overview)
+  }
+  overview.addTo(map)
+  notify('Offline · WA overview and cached maps')
+ }catch{notify('Offline atlas unavailable')}
+}
+const overview=L.layerGroup()
+window.addEventListener('offline',offlineOverview)
+window.addEventListener('online',()=>{overview.remove();overview.clearLayers()})
+offlineOverview()

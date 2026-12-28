@@ -1,4 +1,4 @@
-import {mkdir,copyFile,rm,writeFile,readFile,readdir} from 'node:fs/promises';
+import {cp,mkdir,copyFile,rm,writeFile,readFile,readdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 const checked=[];for(const directory of ['src','electron'])for(const name of await readdir(directory))if(/\.(mjs|cjs)$/.test(name))checked.push(`${directory}/${name}`);
 for(const file of checked){const r=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});if(r.status)process.exit(r.status);}
@@ -23,6 +23,7 @@ async function collect(name){
 }
 await collect('app');
 await rm('dist',{recursive:true,force:true});await mkdir('dist/src',{recursive:true});
+await cp("maps","dist/maps",{recursive:true});
 for(const file of ['index.html','production.html','src/style.css',...[...modules.keys()].map(name=>`src/${name}.mjs`)])await copyFile(file,`dist/${file}`);
 await mkdir('dist/src/wallpapers',{recursive:true});await mkdir('dist/wallpapers',{recursive:true});
 for(const name of ['meadow.svg','blue-forms.svg'])for(const directory of ['dist/src/wallpapers','dist/wallpapers'])await copyFile(`src/wallpapers/${name}`,`${directory}/${name}`);

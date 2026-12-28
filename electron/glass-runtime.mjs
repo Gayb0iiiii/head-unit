@@ -61,6 +61,8 @@ export function createGlassRuntime({ipcMain,trustedWindow,trustedUrl,socketPath,
   try {if(secondary)secondaryWindows=createSecondaryWindows({...secondary,ipcMain,transport,config:windowConfig});}
   catch(error){dispose();throw error;}
   return {
+    mapsLocation:()=>controller.view().location,
+    watchFront:listener=>controller.subscribe(view=>listener(view.front)),
     subscribeWindowConfig:windowConfig.subscribe,
     start() {
       if (disposed) throw Error('Glass runtime disposed');

@@ -3,6 +3,7 @@
 const {contextBridge, ipcRenderer} = require('electron');
 const listeners = new Set();
 const api = Object.freeze({
+  openMaps:()=>ipcRenderer.invoke('westward:open'),
   controlBluetoothMedia:(token,control)=>ipcRenderer.invoke('headunit:control-bluetooth-media',token,control),
   rememberBluetooth:(id,value)=>ipcRenderer.invoke('headunit:remember-bluetooth',id,value),
   requestBluetoothForget:id=>ipcRenderer.invoke('headunit:request-bluetooth-forget',id),

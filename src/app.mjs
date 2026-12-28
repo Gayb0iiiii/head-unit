@@ -53,7 +53,7 @@ let renderedAudioKey=null;
 const audioScrollPositions=new Map();
 const screenScrollPositions=new Map();
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const glyphs={home:'<rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><rect x="14" y="14" width="6" height="6" rx="2"/>',phones:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',projection:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',settings:'<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',vehicle:'<path d="m4 10 2-5h12l2 5M3 16h18V10H3zM6 16v3m12-3v3M6 13h2m8 0h2"/>',audio:'<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',back:'<path d="m14 5-7 7 7 7"/>',dashboard:'<rect x="3" y="4" width="11" height="16" rx="2"/><rect x="17" y="4" width="4" height="7" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',play:'<path d="m9 5 11 7-11 7z"/>',pause:'<path d="M8 5v14M16 5v14"/>'};
+const glyphs={maps:'<path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/>',home:'<rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><rect x="14" y="14" width="6" height="6" rx="2"/>',phones:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',projection:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',settings:'<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',vehicle:'<path d="m4 10 2-5h12l2 5M3 16h18V10H3zM6 16v3m12-3v3M6 13h2m8 0h2"/>',audio:'<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>',back:'<path d="m14 5-7 7 7 7"/>',dashboard:'<rect x="3" y="4" width="11" height="16" rx="2"/><rect x="17" y="4" width="4" height="7" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',play:'<path d="m9 5 11 7-11 7z"/>',pause:'<path d="M8 5v14M16 5v14"/>'};
 glyphs.radio='<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M7 5l10-3M7 11h10M8 16h2m3 0h3"/>';
 glyphs.bluetooth='<path d="M7 7l10 10-5 4V3l5 4L7 17"/>';
 glyphs.apps='<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>';
@@ -205,7 +205,7 @@ if(screen==='audio')content=renderLocalAudio(ensureLocalAudio(),{...audioView,mo
 if(screen==='disconnected'){const status=connectionPresentation(s.connectionPhase,model.everConnected);content=`<header><h1>${status.title}</h1></header><div class="panel" role="status"><p>${status.detail}</p></div>`;}
 if(screen==='camera')content='<header><h1>Camera unavailable</h1></header><section class="panel" role="status"><p>No camera feed is available.</p></section>';
 if(screen==='cluster')content='<header><h1>Display in use</h1></header>';
-document.getElementById('app').innerHTML=`<aside class="app-bar" aria-label="App bar">${native?'':`<output id="headunit-clock" class="time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</output>`}<div class="dock-apps" role="navigation" aria-label="Primary">${native?[...['Home:home','Audio:audio','Bluetooth:bluetooth','CarPlay:projection','Phones:phones','Settings:settings']].map(item=>{const [name,key]=item.split(':');return dockButton(name,key,(screen===key||key==='settings'&&['wallpapers','diagnostics'].includes(screen)));}).join(''):`${button('CarPlay','projection','dock-button')}${button('Phones','phones','dock-button')}`}</div>${native?'':button('Home','home','dock-button home-button')}</aside><main data-screen="${screen}" data-editing="${s.editingLayout}">${content}${native&&s.notice?'<p role="status">Reconnecting to phone display…</p>':''}${native&&s.commandError?'<p role="alert">Unable to complete that action.</p>':''}${native?'':`<footer class="bottom-note"><span>Demo mode</span><span>Simulated phones · Local files play on this device</span></footer>`}${native&&s.debugOverlay?'<output id="debug-overlay" class="debug-overlay" aria-label="System performance">UI FPS unavailable · CPU unavailable · GPU use unavailable · RAM unavailable · ↓ unavailable ↑ unavailable · Google TCP latency unavailable</output>':''}</main>`;
+document.getElementById('app').innerHTML=`<aside class="app-bar" aria-label="App bar">${native?'':`<output id="headunit-clock" class="time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</output>`}<div class="dock-apps" role="navigation" aria-label="Primary">${native?[...['Home:home','Maps:maps','Audio:audio','Bluetooth:bluetooth','CarPlay:projection','Phones:phones','Settings:settings']].map(item=>{const [name,key]=item.split(':');return dockButton(name,key,(screen===key||key==='settings'&&['wallpapers','diagnostics'].includes(screen)));}).join(''):`${button('Maps','maps','dock-button')}${button('CarPlay','projection','dock-button')}${button('Phones','phones','dock-button')}`}</div>${native?'':button('Home','home','dock-button home-button')}</aside><main data-screen="${screen}" data-editing="${s.editingLayout}">${content}${native&&s.notice?'<p role="status">Reconnecting to phone display…</p>':''}${native&&s.commandError?'<p role="alert">Unable to complete that action.</p>':''}${native?'':`<footer class="bottom-note"><span>Demo mode</span><span>Simulated phones · Local files play on this device</span></footer>`}${native&&s.debugOverlay?'<output id="debug-overlay" class="debug-overlay" aria-label="System performance">UI FPS unavailable · CPU unavailable · GPU use unavailable · RAM unavailable · ↓ unavailable ↑ unavailable · Google TCP latency unavailable</output>':''}</main>`;
 if(native&&s.debugOverlay){
   if(!stopDebugOverlay)stopDebugOverlay=startDebugOverlay(window.headunit,()=>document.getElementById('debug-overlay'));
   else stopDebugOverlay.repaint?.();
@@ -213,6 +213,23 @@ if(native&&s.debugOverlay){
 if((!native||!s.debugOverlay)&&stopDebugOverlay){stopDebugOverlay();stopDebugOverlay=null;}
 document.querySelectorAll('[data-action]').forEach(el=>el.onclick=()=>{
   const a=el.dataset.action;
+  if(a==='maps'){
+    if(native){
+      window.headunit.openMaps?.().catch(()=>{el.querySelector('span').textContent='Maps unavailable';});
+    }else{
+      const dialog=document.createElement('dialog');
+      dialog.className='maps-preview';
+      dialog.innerHTML='<iframe title="Westward Maps" src="./maps/index.html" allow="geolocation"></iframe>';
+      document.body.append(dialog);
+      const close=e=>{
+        if(e.source===dialog.firstChild.contentWindow&&e.data==='close-westward')dialog.close();
+      };
+      window.addEventListener('message',close);
+      dialog.onclose=()=>{window.removeEventListener('message',close);dialog.remove();};
+      dialog.showModal();
+    }
+    return;
+  }
   if(['projection','bluetooth','phones'].includes(a))localAudio?.pause();
   if(native&&a==='arm-update'){updateArmed=true;render('confirm-update');return;}
   if(native&&a==='dismiss-update'){updateArmed=false;render('arm-update');return;}

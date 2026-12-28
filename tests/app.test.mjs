@@ -544,10 +544,11 @@ test('production route changes preserve the overlay sample and do not restart ho
  }finally{globalThis.setInterval=original;}
 });
 test('production top bar follows requested order and all destinations have honest screens',async()=>{
- const calls=[];const host={onView:()=>()=>{},getView:async()=>({connected:false,route:'disconnected'}),navigate:route=>{calls.push(route);return Promise.resolve({accepted:true});}};
+ const calls=[];const host={openMaps:async()=>calls.push('maps'),onView:()=>()=>{},getView:async()=>({connected:false,route:'disconnected'}),navigate:route=>{calls.push(route);return Promise.resolve({accepted:true});}};
  const app=await launch(new Map(),host,'production');await new Promise(resolve=>setImmediate(resolve));
  const order=[...app.root.innerHTML.matchAll(/class="dock-button" data-action="([^"]+)"/g)].map(match=>match[1]);
- assert.deepEqual(order,['home','audio','bluetooth','projection','phones','settings']);
+ assert.deepEqual(order,['home','maps','audio','bluetooth','projection','phones','settings']);
+ app.click('action','maps');assert.equal(calls.pop(),'maps');
  app.click('action','audio');assert.match(app.root.innerHTML,/<h1>Local audio<\/h1>/);assert.match(app.root.innerHTML,/Add files/);assert.doesNotMatch(app.root.innerHTML,/data-action="tune"/);
  assert.match(app.root.innerHTML,/data-action="audio"[^>]*aria-current="page"/);
  app.click('action','bluetooth');assert.match(app.root.innerHTML,/<h1>Bluetooth<\/h1>/);assert.match(app.root.innerHTML,/class="feature-stage"/);assert.doesNotMatch(app.root.innerHTML,/Pair now|Connected device/);

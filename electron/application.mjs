@@ -1,3 +1,4 @@
+import {attachMaps} from './maps-host.mjs';
 import path from 'node:path';
 import {attachCompositorWindow} from './compositor-window.mjs';
 import {headunitWindowOptions} from './host.mjs';
@@ -6,7 +7,7 @@ import {createHostUpdateService} from './update-host.mjs';
 import {attachReadinessResponder} from './boot-readiness.mjs';
 
 /** Main-process owner. Does not spawn LIVI or alter services; updates use a fixed, supervised request. */
-export function startHeadunitApplication({app,BrowserWindow,Menu,shell,ipcMain,signals=process,env=process.env,screen,platform=process.platform,
+export function startHeadunitApplication({app,BrowserWindow,WebContentsView,Menu,shell,ipcMain,signals=process,env=process.env,screen,platform=process.platform,
   pageURL=new URL('../dist/index.html',import.meta.url).href,createRuntime=createGlassRuntime}) {
   const configuredProtocol=env.HEADUNIT_CORE_PROTOCOL;
   if(configuredProtocol!==undefined&&!['8','11'].includes(configuredProtocol))throw Error('Unsupported core protocol');
@@ -86,6 +87,7 @@ export function startHeadunitApplication({app,BrowserWindow,Menu,shell,ipcMain,s
       lifeline:{env,onLost:()=>shutdown()}});
     if(compositor)detachWindow=attachCompositorWindow({window,screen,kiosk:env.LIVI_KIOSK==='1',subscribeConfig:runtime.subscribeWindowConfig});
     runtime.start();
+    if(WebContentsView)attachMaps({window,WebContentsView,ipcMain,pageURL,runtime});
     if(stopping)return;
     if(env.HEADUNIT_DEBUG==='1')console.error('Headunit: loading trusted local page');
     await window.loadURL(pageURL);

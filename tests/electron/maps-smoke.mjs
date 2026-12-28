@@ -1,0 +1,29 @@
+import {app,BrowserWindow,WebContentsView,ipcMain} from 'electron'
+import {attachMaps} from '../../electron/maps-host.mjs'
+import {headunitWindowOptions} from '../../electron/host.mjs'
+import {setTimeout as wait} from 'node:timers/promises'
+import assert from 'node:assert/strict'
+app.whenReady().then(async()=>{
+try {
+const window=new BrowserWindow({...headunitWindowOptions(),show:false})
+const pageURL=new URL('../../dist/production.html',import.meta.url).href
+let front,fix={status:'current',sampledAt:Date.now(),latitude:-31.95,longitude:115.86,freshForMs:9500,fixQuality:'gps',fixMode:'3d'}
+attachMaps({window,WebContentsView,ipcMain,pageURL,runtime:{watchFront:cb=>{front=cb;cb('livi');return ()=>{}},mapsLocation:()=>fix}})
+await window.loadURL(pageURL)
+await wait(300)
+await window.webContents.executeJavaScript('window.headunit.openMaps()')
+const [view]=window.contentView.children
+const js=code=>view.webContents.executeJavaScript(code)
+assert.equal(await js('document.title'),'Westward Maps')
+assert.equal(await js('typeof window.headunit'),'undefined')
+assert.equal(await js('(async()=> (await getFix())[0])()'),-31.95)
+fix.status='stale'
+assert.equal(await js('getFix().then(()=>false,()=>true)'),true)
+assert.equal(await js('atlas().then(x=>x.index.groups.length)'),4363)
+front('camera');assert.equal(window.contentView.children.length,0)
+front('livi');await window.webContents.executeJavaScript('window.headunit.openMaps()')
+await js('window.westwardHost.close()');await wait(100);assert.equal(window.contentView.children.length,0)
+console.log('PASS Westward Electron integration')
+window.close();app.exit(0)
+}catch(e){console.error(e);app.exit(1)}
+})
