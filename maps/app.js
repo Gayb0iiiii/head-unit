@@ -47,12 +47,12 @@ function home(tab=0){
  else{
  el('h2',db.rows.length.toLocaleString()+' WA localities')
  el('p',status).id='status'
- el('p',atlasStatus).id='atlas-status';el('p','Checking offline readiness…').id='road-status';roadStatus()
- el('p','WA car routes run on this device. Detailed map tiles and new address lookups require internet. The 4WD atlas checks GitHub daily.')
+ el('p',directoryStatus).id='directory-status';el('p',atlasStatus).id='atlas-status';el('p','Checking offline readiness…').id='road-status';roadStatus()
+ el('p','WA car routes run on this device. Detailed map tiles and new address lookups require internet. The directory and atlas check GitHub daily.')
  el('p','Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)')
  button(out,'Atlas credits','info',async()=>{const id=serial,txt=await (await fetch('./credits.txt')).text();if(id!==serial)return;reset();back();el('p',txt).style.overflowWrap='anywhere'}).append('Atlas credits')
  const link=el('a','Postcodes · Matthew Proctor ↗');link.href='https://github.com/matthewproctor/australianpostcodes'
- button(out,'Check updates','refresh-cw',()=>{sync(true);updateAtlas(true);roadStatus()},'primary').append('Check updates')
+ button(out,'Check updates','refresh-cw',()=>{sync(true);updateDirectory(true);updateAtlas(true);roadStatus()},'primary').append('Check updates')
  el('p','Map data © OpenStreetMap contributors. Online address searches use Nominatim. Local road graph © OpenStreetMap contributors via Geofabrik · ODbL 1.0.')
  }
 }

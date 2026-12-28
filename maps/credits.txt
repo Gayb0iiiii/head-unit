@@ -16,3 +16,9 @@ WA driving network derived from © OpenStreetMap contributors, Geofabrik WA 2612
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
 Derived network available alongside this notice as roads.bin.
+
+Westward 4WD guide directory · ODbL 1.0
+https://github.com/Gayb0iiiii/wa-maps-data/tree/westward/wa-tracks
+Reference points and mapped sections © OpenStreetMap contributors, via Geofabrik and the WA starter atlas.
+Guide facts sourced from Trails WA and 4WDing Australia. See each record for the individual source.
+Area references are approximate. Confirm current access, permits and seasonal restrictions with managers.

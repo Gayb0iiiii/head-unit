@@ -34,3 +34,18 @@ over HTTPS. It is separate from signed production map packs and never installs h
 An unchanged validation archive yields no new tracks even if main receives data pipeline commits.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+## Recreational 4WD guides
+
+The website, Mac build and kiosk bundle maps/tracks.json and retrieve the separate reference
+directory from [westward/wa-tracks](https://github.com/Gayb0iiiii/wa-maps-data/tree/westward/wa-tracks).
+See DIRECTORY.md there for schema, licensing and checks. The client checks GitHub on startup,
+focus and reconnect when due, and hourly while open to detect when a day has passed.
+Offline → Check updates forces an immediate check. A newer valid revision is stored only after
+validation. A rollback, same-revision conflict, excessive removal or failed download keeps the previous
+copy. A valid update appears when 4WD tracks is reopened. Data is trusted to the repository owner over
+HTTPS. This directory never replaces signed production navigation data.
+
+Discover lists guide-backed entries. Nearby uses straight-line distance to the guide start or reference
+point from the map centre. Mapped shows individual named 4WD sections. Historical evidence does not
+establish a right of way. Restricted records require explicit search and are excluded from Nearby.

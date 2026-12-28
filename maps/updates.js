@@ -89,7 +89,7 @@ async function roadStatus(){
   })
   if(!version){text.textContent='Waiting for update · Reload when online';return}
   const cache=await caches.open(version)
-  const ready=(await Promise.all(['roads.bin','router.js','atlas.zip','drive.js','index.html'].map(key=>cache.match('./'+key)))).every(Boolean)
+  const ready=(await Promise.all(['roads.bin','router.js','atlas.zip','tracks.json','directory.js','drive.js','index.html'].map(key=>cache.match('./'+key)))).every(Boolean)
   text.textContent=ready?'WA roads and tracks saved for offline use':'Preparing offline roads · Keep this page open while online'
  }catch{text.textContent='Browser storage unavailable'}
 }

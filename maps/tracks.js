@@ -33,12 +33,12 @@ function trackRow(box,name,detail,click){
  const b=el('button',name,box);el('small',detail,b);b.onclick=click
 }
 function warning(){el('p','Historical reference only. Check closures, permits and conditions before travel.').className='warning'}
-async function tracks(query='',restore=null){
- backToList=()=>tracks(field.value);searchReturn=null
+async function rawTracks(query='',restore=null){
+ backToList=()=>rawTracks(field.value);searchReturn=null
  reset();field.value=query;field.placeholder='Track, alias or area'
  const id=serial
  const bar=el('footer','')
- button(bar,'Explore','arrow-left',()=>home()).append('Explore')
+ button(bar,'Discover','arrow-left',()=>tracks()).append('Discover')
  button(bar,'Trips','route',()=>{const scroll=$('aside').scrollTop,restore=backToList;returnTracks=async()=>{await restore();$('aside').scrollTop=scroll};trips()}).append('Trips')
  const count=el('small','Opening WA atlas…')
  const near=button(out,'Near map centre','locate-fixed',nearby,'track-entry')
@@ -51,7 +51,7 @@ async function tracks(query='',restore=null){
  const {index,cell}=data
  near.disabled=false
  function show(items,caption,limit=30){
-  const state={items,caption,limit,index},term=field.value;backToList=()=>tracks(term,state)
+  const state={items,caption,limit,index},term=field.value;backToList=()=>rawTracks(term,state)
   list.replaceChildren();count.textContent=caption
   let n=0
   function more(){
@@ -89,7 +89,7 @@ async function tracks(query='',restore=null){
  if(restore?.index===index)show(restore.items,restore.caption,restore.limit);else search()
 }
 function detailView(g,cell,q,state){
- const scroll=$('aside').scrollTop;const restore=async()=>{await tracks(q,state);$('aside').scrollTop=scroll};backToList=restore
+ const scroll=$('aside').scrollTop;const restore=async()=>{await rawTracks(q,state);$('aside').scrollTop=scroll};backToList=restore
  reset();field.value=''
  button(out,'Back to tracks','arrow-left',restore).append('4WD tracks')
  el('h2',g.n);el('small',[...g.a,...g.area].join(' · '));warning()

@@ -42,6 +42,18 @@ with sync_playwright() as pw:
         assert view()==before
         page.locator('.track-entry').click()
         page.wait_for_selector('.track-list button')
+        assert 'Unnamed near' not in page.locator('.discover').inner_text()
+        click('Nearby')
+        assert 'Unnamed near' not in page.locator('.discover').inner_text()
+        click('Mapped')
+        page.locator('.region').select_option(label='Shark Bay')
+        page.locator('.discover button').first.click()
+        page.wait_for_selector('.leaflet-overlay-pane canvas')
+        assert 'Access unverified' in page.locator('.warning').inner_text()
+        click('4WD tracks')
+        assert page.locator('.region').input_value()=='Shark Bay'
+        page.locator('.region').select_option('')
+        click('Discover')
         field.fill('GRR')
         page.locator('.track-list button').filter(has_text='Gibb River Road').first.click()
         before=view()

@@ -68,3 +68,23 @@ aside:has(#progress) form{display:none}
 aside:has(#progress) #results>button:first-child{min-height:38px}
 #results:has(#progress) h2{font-size:21px}
 }
+.modes{display:flex;border-radius:14px;background:var(--soft);padding:3px;gap:2px}
+.modes button{flex:1;font-size:15px;font-weight:600;min-height:44px;border-radius:12px}
+.modes button[aria-pressed=true]{background:var(--green);color:white}
+.region{background:var(--soft);color:inherit;font:inherit;border:0;padding:0 12px;border-radius:12px;width:100%;height:45px;margin:9px 0 5px}
+.discover{margin-top:10px}.discover strong{font-weight:650}
+.facts{display:grid;grid-template-columns:94px 1fr;gap:10px;font-size:15px;line-height:1.4}
+.facts dd{margin:0;overflow-wrap:anywhere}.facts dt{color:var(--mute)}
+#results .raw-link{color:var(--mute);width:100%;font-size:14px}
+#results .primary{padding:0 12px}
+aside:has(.discover) header{position:sticky;top:-10px;background:var(--bg);z-index:2}
+aside:has(.facts) form{display:none}
+aside:has(.facts) .warning{margin:12px 0}
+#results .guide-note{margin:8px 0;font-size:13px;line-height:1.4}
+#results .raw-link{background:var(--soft);margin:12px 0}
+@media(max-width:700px) and (orientation:portrait){
+ aside:has(.discover){max-height:70dvh}
+ aside:has(.discover) header{top:-6px}
+ aside:has(.discover) footer{margin:2px 0}
+ aside:has(.discover) .region{margin:6px 0}
+}
