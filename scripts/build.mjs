@@ -1,3 +1,4 @@
+import "./maps-cache.mjs";
 import {cp,mkdir,copyFile,rm,writeFile,readFile,readdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 const checked=[];for(const directory of ['src','electron'])for(const name of await readdir(directory))if(/\.(mjs|cjs)$/.test(name))checked.push(`${directory}/${name}`);

@@ -79,7 +79,16 @@ async function roadStatus(){
  if(!text)return
  if(window.westwardHost){text.textContent='WA road network · Bundled on device';return}
  try{
-  const cache=await caches.open('west-ui-wa3')
+  const controller=navigator.serviceWorker.controller
+  if(!controller){text.textContent='Preparing offline roads · Keep this page open while online';return}
+  const channel=new MessageChannel()
+  const version=await new Promise(resolve=>{
+   const timer=setTimeout(()=>resolve(null),2000)
+   channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)}
+   controller.postMessage('offline-version',[channel.port2])
+  })
+  if(!version){text.textContent='Waiting for update · Reload when online';return}
+  const cache=await caches.open(version)
   const ready=(await Promise.all(['roads.bin','router.js','atlas.zip','drive.js','index.html'].map(key=>cache.match('./'+key)))).every(Boolean)
   text.textContent=ready?'WA roads and tracks saved for offline use':'Preparing offline roads · Keep this page open while online'
  }catch{text.textContent='Browser storage unavailable'}
@@ -88,3 +97,4 @@ window.addEventListener('online',()=>updateAtlas())
 window.addEventListener('focus',()=>updateAtlas())
 setInterval(()=>updateAtlas(),3600000)
 navigator.serviceWorker?.ready.then(roadStatus)
+navigator.serviceWorker?.addEventListener('controllerchange',roadStatus)

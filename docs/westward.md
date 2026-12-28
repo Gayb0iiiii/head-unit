@@ -16,7 +16,7 @@ OpenStreetMap receives tile requests and Nominatim receives online searches. End
 Offline caches can be evicted. In a browser, open Offline and check readiness before losing connectivity.
 To reproduce the routing data, install Python osmium and run
 `python scripts/wa-roads.py western-australia-261227.osm.pbf maps/roads.bin` using the WA Geofabrik extract.
-Regenerate roads.bin and bump the west-ui version in maps/sw.js and maps/updates.js when shipping updates.
+Run `node scripts/maps-cache.mjs --write` after editing Maps assets. The build checks the hashes.
 The gzip payload contains little-endian counts, a JSON name and turn table, then varint-coded ways.
 The worker uses A* with directed edges, conservative car access filtering and via-node turn rules.
 Mapped sections are a snapshot. Via-way and conditional restrictions, live closures, traffic, private gates
