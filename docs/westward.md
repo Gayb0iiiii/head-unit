@@ -12,12 +12,25 @@ on 127.0.0.1 port 8796. A conflict disables Maps. It has no headunit API. The pr
 close, hide notification and a current fix only while visible. Camera, projection and cluster take priority.
 No changes to native music ownership. Use the close control to get back. Recording is foreground only.
 Saved places, GPX logs and caches are local per origin and browser profile. They do not transfer.
-OpenStreetMap receives tile requests, Nominatim receives online searches, and OSRM receives route endpoints.
-The postcode index checks GitHub daily. Local caches can be evicted. No offline route engine is included.
+OpenStreetMap receives tile requests and Nominatim receives online searches. Endpoints are routed locally.
+Offline caches can be evicted. In a browser, open Offline and check readiness before losing connectivity.
+To reproduce the routing data, install Python osmium and run
+`python scripts/wa-roads.py western-australia-261227.osm.pbf maps/roads.bin` using the WA Geofabrik extract.
+Regenerate roads.bin and bump the west-ui version in maps/sw.js and maps/updates.js when shipping updates.
+The gzip payload contains little-endian counts, a JSON name and turn table, then varint-coded ways.
+The worker uses A* with directed edges, conservative car access filtering and via-node turn rules.
+Mapped sections are a snapshot. Via-way and conditional restrictions, live closures, traffic, private gates
+and off-road trail navigation are outside this model. Nearest road node gaps are reported on each route.
+Run `python tests/maps-ui.py http://127.0.0.1:8095/maps/` against npm start with Playwright and Chromium.
+The isolated maps-smoke.mjs Electron fixture expects the built dist directory and no live core.
 
 The unchanged starter atlas comes from Gayb0iiiii/wa-maps-data at b231c10923c82dae328ee17a2c2cb7b05abbbec5,
 validation-starter/starter-atlas.zip. See maps/credits.txt for attribution and licences.
 Do not interpret names, overview roads, or mapped sections as public access or current road conditions.
-Update the pinned atlas only after checking its provenance and format. No automatic unsigned pack installation.
+The shared browser client checks the public validation/starter-atlas-20261213 branch daily when open
+and online. It reads only validation-starter/starter-atlas.zip at the resolved Git commit. Blob hash, size
+and data checks precede replacement of the cached archive. This trusts the repository owner and GitHub
+over HTTPS. It is separate from signed production map packs and never installs host code.
+An unchanged validation archive yields no new tracks even if main receives data pipeline commits.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)

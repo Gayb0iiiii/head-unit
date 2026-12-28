@@ -7,7 +7,7 @@ header{font-size:24px;letter-spacing:-1px;font-weight:730;gap:10px;margin-bottom
 time{margin-left:auto;font-size:15px;font-weight:600;letter-spacing:0}
 button,footer a,#results a{color:inherit;font:inherit;background:none;border:none;padding:0;cursor:pointer;min-height:48px;min-width:46px;justify-content:center;gap:9px;border-radius:14px}
 button:hover,a:hover{background:#81999922}button:active{opacity:.65}
-svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button svg,span svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 span{background:var(--green);color:white;width:40px;height:40px;border-radius:50%;justify-content:center;flex:none}
 .logo{border-radius:13px}.logo svg{fill:white;transform:rotate(-15deg)}
 form{background:var(--soft);border-radius:16px;padding-right:10px}
@@ -45,3 +45,26 @@ header{margin:0;font-size:21px}.logo{width:34px;height:34px}.row{padding:7px 4px
 @media(max-width:430px){.track-entry small{font-size:11px}}
 [hidden]{display:none!important}
 summary{cursor:pointer;padding:14px 0;font-weight:600}
+.leaflet-popup-content-wrapper{background:var(--bg);color:inherit;border-radius:16px}
+.leaflet-popup-content{margin:5px 14px;font:600 15px Arial,sans-serif;color:#162e33}
+.leaflet-popup-content button{width:100%}
+.dark .leaflet-popup-content{color:white}
+#progress{font-size:16px;font-weight:600;color:inherit}
+#itinerary{padding:6px 0}
+#itinerary details{max-height:24vh;overflow:auto}
+aside{overscroll-behavior:contain}
+.offline-label{background:transparent;color:#314d51;font:600 12px system-ui;text-shadow:0 0 3px white,1px 1px 2px white,-1px -1px 2px white;white-space:nowrap}
+#map.offline-base{background:#e3e9df}
+#results h2{margin:8px 0 4px}
+#results h2+p{margin-bottom:4px}
+#results:has(#progress) footer{margin-top:4px}
+#results summary{padding:10px 0}
+#progress{margin:9px 0}
+#origin{color:var(--green)}
+.dark #origin{color:#9ce5d5}
+#itinerary{padding-top:0}
+@media(max-width:700px) and (orientation:portrait){
+aside:has(#progress) form{display:none}
+aside:has(#progress) #results>button:first-child{min-height:38px}
+#results:has(#progress) h2{font-size:21px}
+}

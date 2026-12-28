@@ -13,7 +13,7 @@ function decodeLine(text){
  return points
 }
 async function atlas(){
- if(!archive)archive=fetch('./atlas.zip').then(async r=>{
+ if(!archive)archive=atlasResponse().then(async r=>{
   if(!r.ok)throw Error()
   const files=fflate.unzipSync(new Uint8Array(await r.arrayBuffer()))
   const index=decodeJSON(files['index.json'])
@@ -33,12 +33,13 @@ function trackRow(box,name,detail,click){
  const b=el('button',name,box);el('small',detail,b);b.onclick=click
 }
 function warning(){el('p','Historical reference only. Check closures, permits and conditions before travel.').className='warning'}
-async function tracks(query=''){
+async function tracks(query='',restore=null){
+ backToList=()=>tracks(field.value);searchReturn=null
  reset();field.value=query;field.placeholder='Track, alias or area'
  const id=serial
  const bar=el('footer','')
  button(bar,'Explore','arrow-left',()=>home()).append('Explore')
- button(bar,'Trips','route',trips).append('Trips')
+ button(bar,'Trips','route',()=>{const scroll=$('aside').scrollTop,restore=backToList;returnTracks=async()=>{await restore();$('aside').scrollTop=scroll};trips()}).append('Trips')
  const count=el('small','Opening WA atlas…')
  const near=button(out,'Near map centre','locate-fixed',nearby,'track-entry')
  near.append('Near map centre');near.disabled=true
@@ -49,15 +50,16 @@ async function tracks(query=''){
  if(serial!==id)return
  const {index,cell}=data
  near.disabled=false
- function show(items,caption){
+ function show(items,caption,limit=30){
+  const state={items,caption,limit,index},term=field.value;backToList=()=>tracks(term,state)
   list.replaceChildren();count.textContent=caption
   let n=0
   function more(){
-   for(const {g,d} of items.slice(n,n+30)){
+   for(const {g,d} of items.slice(n,n+limit)){
     const detail=[d!=null?d.toFixed(1)+' km':g.area.slice(0,2).join(', '),g.count+' sections',g.sources.join(' / ')].filter(Boolean).join(' · ')
-    trackRow(list,g.n,detail,()=>detailView(g,cell,field.value))
+    trackRow(list,g.n,detail,()=>detailView(g,cell,field.value,state))
    }
-   n+=30
+   n+=limit;state.limit=n;limit=30
    if(items.length>n){const next=button(list,'More results','plus',()=>{next.remove();more()});next.append('More results')}
   }
   more()
@@ -83,11 +85,13 @@ async function tracks(query=''){
   const items=index.groups.filter(g=>dist.has(g.id)).map(g=>({g,d:dist.get(g.id)})).sort((a,b)=>a.d-b.d).slice(0,40)
   show(items,items.length?'Closest mapped points · Approx. straight-line distance':'No mapped points found nearby')
  }
- field.oninput=search;search()
+ field.oninput=search
+ if(restore?.index===index)show(restore.items,restore.caption,restore.limit);else search()
 }
-function detailView(g,cell,q){
+function detailView(g,cell,q,state){
+ const scroll=$('aside').scrollTop;const restore=async()=>{await tracks(q,state);$('aside').scrollTop=scroll};backToList=restore
  reset();field.value=''
- button(out,'Back to tracks','arrow-left',()=>tracks(q)).append('4WD tracks')
+ button(out,'Back to tracks','arrow-left',restore).append('4WD tracks')
  el('h2',g.n);el('small',[...g.a,...g.area].join(' · '));warning()
  const meta=el('p',g.count+' sections · Select a line for source and access details.')
  const details=el('details','')
@@ -131,9 +135,11 @@ async function sample(){
  }catch{if($('#samples'))$('#samples').textContent='Waiting for GPS · No new point'}
  finally{sampling=false}
 }
+let returnTracks=()=>tracks()
 function trips(){
+ backToList=trips
  reset();field.value=''
- button(out,'Back to tracks','arrow-left',()=>tracks()).append('4WD tracks')
+ button(out,'Back to tracks','arrow-left',returnTracks).append('4WD tracks')
  el('h2','My trips')
  el('small',recording?'Recording · '+recording.points.length+' points':'Keep Maps open and the screen awake while recording.').id='samples'
  const b=button(out,recording?'Stop recording':'Record trip',recording?'circle-stop':'route',()=>{
@@ -197,23 +203,41 @@ function tripView(log){
 
 window.westwardHost?.onHide(()=>{stopTrip();clearFix()})
 // Keep a useful local reference beneath track lines when online tiles are unavailable.
+let overviewData
+const overview=L.layerGroup(),towns=L.layerGroup()
+function labels(){
+ towns.clearLayers()
+ if(!overviewData||!offlineBase())return
+ const shown=[],bounds=map.getBounds()
+ for(const [name,lat,lng] of overviewData.places){
+  if(!bounds.contains([lat,lng]))continue
+  const p=map.latLngToContainerPoint([lat,lng])
+  if(shown.some(o=>Math.abs(o.x-p.x)<105&&Math.abs(o.y-p.y)<38))continue
+  shown.push(p)
+  const text=document.createElement('div');text.textContent=name
+  L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'offline-label',html:text,iconSize:[80,18],iconAnchor:[0,8]})}).addTo(towns)
+ }
+}
 async function offlineOverview(){
- if(navigator.onLine)return
+ if(!offlineBase())return
  try{
   const data=await atlas()
-  if(navigator.onLine||map.hasLayer(overview))return
-  const raw=decodeJSON(data.files['overview.json'])
-  const renderer=L.canvas({padding:.1})
+  if(!offlineBase()||map.hasLayer(overview))return
+  overviewData=decodeJSON(data.files['overview.json'])
+  $('#map').classList.add('offline-base')
+  const renderer=L.canvas({padding:.1,pane:'tilePane'})
   overview.addLayer(renderer)
-  L.polyline(raw.roads.map(r=>decodeLine(r[1])),{renderer,color:'#829598',weight:1.5,interactive:false}).addTo(overview)
-  for(const [name,lat,lng] of raw.places){
-   L.circleMarker([lat,lng],{renderer,radius:2,color:'#445760',interactive:false}).addTo(overview)
-  }
-  overview.addTo(map)
-  notify('Offline · WA overview and cached maps')
+  L.polyline(overviewData.roads.map(r=>decodeLine(r[1])),{renderer,color:'#93a3a3',weight:1.2,interactive:false}).addTo(overview)
+  overview.addTo(map);towns.addTo(map);labels()
+  notify('Offline · WA roads and saved maps')
  }catch{notify('Offline atlas unavailable')}
 }
-const overview=L.layerGroup()
+function resumeTiles(){
+ overview.remove();overview.clearLayers();towns.remove();towns.clearLayers()
+ $('#map').classList.remove('offline-base')
+}
+map.on('moveend',labels)
 window.addEventListener('offline',offlineOverview)
-window.addEventListener('online',()=>{overview.remove();overview.clearLayers()})
+window.addEventListener('online',resumeTiles)
 offlineOverview()
+updateAtlas()

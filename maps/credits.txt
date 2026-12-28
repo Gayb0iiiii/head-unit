@@ -11,3 +11,8 @@ Historical reference only. Survey date unknown. No access or navigability implie
 Guide references and aliases only. https://trailswa.com.au/trails/trail-types/4wd
 Lennard Track name, DBCA https://library.dbca.wa.gov.au/FullTextFiles/023854.pdf
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
+
+WA driving network derived from © OpenStreetMap contributors, Geofabrik WA 261227 extract, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Derived network available alongside this notice as roads.bin.
