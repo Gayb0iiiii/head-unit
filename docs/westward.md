@@ -24,14 +24,13 @@ and off-road trail navigation are outside this model. Nearest road node gaps are
 Run `python tests/maps-ui.py http://127.0.0.1:8095/maps/` against npm start with Playwright and Chromium.
 The isolated maps-smoke.mjs Electron fixture expects the built dist directory and no live core.
 
-The unchanged starter atlas comes from Gayb0iiiii/wa-maps-data at b231c10923c82dae328ee17a2c2cb7b05abbbec5,
-validation-starter/starter-atlas.zip. See maps/credits.txt for attribution and licences.
-Do not interpret names, overview roads, or mapped sections as public access or current road conditions.
-The shared browser client checks the public validation/starter-atlas-20261213 branch daily when open
-and online. It reads only validation-starter/starter-atlas.zip at the resolved Git commit. Blob hash, size
-and data checks precede replacement of the cached archive. This trusts the repository owner and GitHub
-over HTTPS. It is separate from signed production map packs and never installs host code.
-An unchanged validation archive yields no new tracks even if main receives data pipeline commits.
+### Signed 4WD atlas
+
+The bundled `maps/atlas.zip` is an offline build of the WA collection using the 28 December 2026 OSM extract. See `maps/credits.txt` for attribution. The old validation archive cache cannot shadow this bundle. The [regional pipeline](https://github.com/Gayb0iiiii/wa-maps-data) builds a fresh flat atlas ZIP from the exact same regional objects as each new map release.
+
+Startup, focus, reconnect and an hourly timer check for a due daily refresh while online. Offline → Check updates forces a check. The separate Check signed feed button reads status only. The updater verifies the immutable GitHub channel release and the pinned Ed25519 signature, persists a monotonic sequence and envelope digest, then checks the matching immutable database prerelease for `atlas.zip`. Only a changed SHA-256 triggers a download. A worker unpacks the data and validates the index, tiles, WA coordinates and linked ways before a single cache replacement. The caps are 48 MB compressed and 112 MB expanded. A missing channel, older OSM date, rollback, failed check or full cache leaves the current atlas in use. Reopen 4WD tracks after the update. The car router and guide update channel are separate.
+
+To replace the offline baseline in a future app build, copy a verified atlas ZIP into `maps/atlas.zip`, update the bundled hash, group count and OSM day in `maps/updates.js`, refresh credits and regenerate the offline manifest. No app rebuild is needed for routine signed updates.
 
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
 
@@ -46,6 +45,4 @@ validation. A rollback, same-revision conflict, excessive removal or failed down
 copy. A valid update appears when 4WD tracks is reopened. Data is trusted to the repository owner over
 HTTPS. This directory never replaces signed production navigation data.
 
-Discover lists guide-backed entries. Nearby uses straight-line distance to the guide start or reference
-point from the map centre. Mapped shows individual named 4WD sections. Historical evidence does not
-establish a right of way. Restricted records require explicit search and are excluded from Nearby.
+Discover lists guide-backed entries and includes atlas matches in explicit searches. Nearby uses straight-line distance to a guide start or reference point. Mapped combines reviewed OSM sections with named track and 4WD groups. Use All WA regions for the statewide atlas and type a town or alias to narrow the search. Region labels only exist on reviewed entries. Possible names and flagged records require explicit search. Unnamed area buckets, historical data and ordinary unsealed roads remain available through the raw atlas. A name, location or 4WD indication does not prove legal access or current road conditions.

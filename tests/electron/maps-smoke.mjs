@@ -19,7 +19,9 @@ assert.equal(await js('typeof window.headunit'),'undefined')
 assert.equal(await js('(async()=> (await getFix())[0])()'),-31.95)
 fix.status='stale'
 assert.equal(await js('getFix().then(()=>false,()=>true)'),true)
-assert.equal(await js('atlas().then(x=>x.index.groups.length)'),4363)
+assert.ok(await js(`atlas().then(({index})=>
+ index.groups.some(g=>g.n==='Holland Track'&&g.files.length)&&
+ index.collectionVersion===1&&index.groups.some(g=>g.mapped?.source==='NR'))`))
 assert.ok(await js("runRoads({from:[-31.9523,115.8613],dest:[-35.025,117.884]}).then(r=>r.distance>380000&&r.distance<460000)"))
 assert.equal(await js('directoryReady'),true)
 assert.ok(await js('catalogue.tracks.length>=100'))

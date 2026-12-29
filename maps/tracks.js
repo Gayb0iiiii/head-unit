@@ -1,21 +1,10 @@
-// Unchanged WA starter archive. Geometry is [latitude, longitude] at precision 6.
+// WA reference geometry is [latitude, longitude] at precision 6.
 let archive
-const decodeJSON=buf=>JSON.parse(fflate.strFromU8(buf))
-function decodeLine(text){
- let offset=0,lat=0,lng=0
- function delta(){
-  let bits=0,shift=0,c
-  do{c=text.charCodeAt(offset++)-63;bits|=(c&31)<<shift;shift+=5}while(c>=32)
-  return (bits&1)?~(bits>>1):bits>>1
- }
- const points=[]
- while(offset<text.length){lat+=delta();lng+=delta();points.push([lat/1e6,lng/1e6])}
- return points
-}
+const atlasSources={OSM:'OpenStreetMap',NR:'National Roads',GA:'TOPO250K',GA_EXTRA:'TOPO250K',MRWA:'Main Roads WA',PAVE:'Main Roads WA',OV:'Overture'}
 async function atlas(){
  if(!archive)archive=atlasResponse().then(async r=>{
   if(!r.ok)throw Error()
-  const files=fflate.unzipSync(new Uint8Array(await r.arrayBuffer()))
+  const {files}=await unpackAtlas(new Uint8Array(await r.arrayBuffer()))
   const index=decodeJSON(files['index.json'])
   const cache=new Map()
   function cell(name){
@@ -30,9 +19,22 @@ async function atlas(){
  return archive
 }
 function trackRow(box,name,detail,click){
- const b=el('button',name,box);el('small',detail,b);b.onclick=click
+ const b=el('button',name,box);b.style.overflowWrap='anywhere';el('small',detail,b);b.onclick=click
 }
-function warning(){el('p','Historical reference only. Check closures, permits and conditions before travel.').className='warning'}
+function sectionWarning(flag,info){
+ return !!(flag&2)||/access (no|private)/i.test(info)
+}
+function sectionInfo(flag,info){
+ return (sectionWarning(flag,info)?'Caution · ':'')+(info||'No access information')
+}
+function warning(g){
+ const notes=[]
+ if(g.r)notes.push('Some sections have access or hazard warnings.')
+ if(g.mapped?.kind==='possible')notes.push('Suggested name only. The location match may be wrong.')
+ if(g.ambiguous)notes.push('Sections may be separate or share a name.')
+ notes.push('Check closures, permits and conditions before travel.')
+ el('p',notes.join(' ')).className='warning'
+}
 async function rawTracks(query='',restore=null){
  backToList=()=>rawTracks(field.value);searchReturn=null
  reset();field.value=query;field.placeholder='Track, alias or area'
@@ -68,7 +70,7 @@ async function rawTracks(query='',restore=null){
   const q=field.value.trim().toLowerCase()
   const matches=index.groups.filter(g=>[g.n,...g.a,...g.area].join(' ').toLowerCase().includes(q))
   matches.sort((a,b)=>Number(b.n.toLowerCase().startsWith(q))-Number(a.n.toLowerCase().startsWith(q))||Number(!!b.guide)-Number(!!a.guide)||a.n.localeCompare(b.n))
-  show(matches.map(g=>({g})),matches.length.toLocaleString()+' WA track groups · Historical atlas')
+  show(matches.map(g=>({g})),matches.length.toLocaleString()+' WA track groups · Reference only')
  }
  function nearby(){
   const center=map.getCenter(),dist=new Map()
@@ -88,12 +90,18 @@ async function rawTracks(query='',restore=null){
  field.oninput=search
  if(restore?.index===index)show(restore.items,restore.caption,restore.limit);else search()
 }
-function detailView(g,cell,q,state){
- const scroll=$('aside').scrollTop;const restore=async()=>{await rawTracks(q,state);$('aside').scrollTop=scroll};backToList=restore
+function detailView(g,cell,q,state,returnToDirectory){
+ const scroll=$('aside').scrollTop
+ const restore=returnToDirectory|| (async()=>{await rawTracks(q,state);$('aside').scrollTop=scroll})
+ backToList=restore
  reset();field.value=''
  button(out,'Back to tracks','arrow-left',restore).append('4WD tracks')
- el('h2',g.n);el('small',[...g.a,...g.area].join(' · '));warning()
- const meta=el('p',g.count+' sections · Select a line for source and access details.')
+ el('h2',g.n).style.overflowWrap='anywhere'
+ el('small',[...g.a,...g.area].join(' · ')).style.overflowWrap='anywhere'
+ if(g.mapped)el('small',g.sources.map(src=>Object.hasOwn(atlasSources,src)?atlasSources[src]:src).join(' / ')+' · Reference only')
+ warning(g)
+ const meta=el('p',g.count+' section'+(g.count===1?'':'s')+' · Select a line for source and access details.')
+ meta.style.overflowWrap='anywhere'
  const details=el('details','')
  el('summary','Section details',details)
  const sections=el('div','',details);sections.className='track-list'
@@ -102,10 +110,10 @@ function detailView(g,cell,q,state){
  for(const f of g.files)for(const [key,src,ref,info,flag,encoded] of cell(f)){
   if(key!==g.id)continue
   const points=decodeLine(encoded)
-  const path=L.polyline(points,{renderer,color:/access (no|private)/i.test(info)?'#ba2933':'#b15313',weight:5,bubblingMouseEvents:false}).addTo(pins)
+  const path=L.polyline(points,{renderer,color:sectionWarning(flag,info)?'#ba2933':'#b15313',weight:5,bubblingMouseEvents:false}).addTo(pins)
   bounds.extend(path.getBounds())
-  trackRow(sections,src+' '+ref,info||'No access information',()=>{details.open=false;fit(path.getBounds());path.fire('click')})
-  path.on('click',()=>{expand();meta.textContent=src+' '+ref+' · '+(info||'No access information');meta.scrollIntoView({block:'nearest'})})
+  trackRow(sections,src+' '+ref,sectionInfo(flag,info),()=>{details.open=false;fit(path.getBounds());path.fire('click')})
+  path.on('click',()=>{expand();meta.textContent=src+' '+ref+' · '+sectionInfo(flag,info);meta.scrollIntoView({block:'nearest'})})
  }
  if(bounds.isValid())fit(bounds)
 }

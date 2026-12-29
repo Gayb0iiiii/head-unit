@@ -54,6 +54,23 @@ with sync_playwright() as pw:
         assert page.locator('.region').input_value()=='Shark Bay'
         page.locator('.region').select_option('')
         click('Discover')
+        # Real examples in the bundled WA atlas, with all network access off.
+        field.fill('Break Road')
+        page.locator('.discover button').filter(has_text='Denmark').filter(has_text='National Roads').first.click()
+        assert page.locator('h2').inner_text()=='Break Road'
+        assert 'rds6c8092690574' in page.locator('details').text_content()
+        click('4WD tracks')
+        click('Mapped')
+        field.fill('Rocky Road')
+        page.locator('.discover button').filter(has_text='Possible · Rocky Road').first.click()
+        assert 'Suggested name only' in page.locator('.warning').inner_text()
+        assert '461295621' in page.locator('details').text_content()
+        click('4WD tracks')
+        field.fill('Kennedy Range Loop')
+        page.locator('.discover button').filter(has_text='Route · Kennedy Range Loop').first.wait_for()
+        field.fill('Kidson Road')
+        page.locator('.discover button').filter(has_text='Kidson Track').first.wait_for()
+        click('Discover')
         field.fill('GRR')
         page.locator('.track-list button').filter(has_text='Gibb River Road').first.click()
         before=view()

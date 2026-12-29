@@ -1,13 +1,26 @@
-WA Maps starter atlas, unchanged. Joint directory and OSM derivative under ODbL 1.0
+Westward WA 4WD atlas. Joint directory and OSM derivative under ODbL 1.0
 https://opendatacommons.org/licenses/odbl/1-0/
-(c) OpenStreetMap contributors via Geofabrik, WA extract dated 12 Dec 2026.
+(c) OpenStreetMap contributors via Geofabrik, WA extract dated 28 Dec 2026.
 https://www.openstreetmap.org/copyright
 https://download.geofabrik.de/australia-oceania/australia/western-australia.html
 (c) Commonwealth of Australia (Geoscience Australia) 2016. TOPO250K Roads layer 434.
 https://services.ga.gov.au/gis/rest/services/Topographic_Base_Map/MapServer/434
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-WA tracks selected, reprojected, rounded and grouped. Retrieved 13 Dec 2026.
+WA tracks selected, reprojected, rounded and grouped. Bundled 29 Dec 2026.
 Historical reference only. Survey date unknown. No access or navigability implied.
+Geoscape Roads © Geoscape Australia via Geoscience Australia, National Roads.
+https://geoscape.com.au/legal/data-copyright-and-disclaimer/
+https://pid.geoscience.gov.au/dataset/ga/147684
+The Commissioner of Main Roads is the creator and owner of the data and Licenced Material, which is accessed pursuant to a Creative Commons (Attribution) Licence, which has a disclaimer of warranties and limitation of liability.
+https://catalogue.data.wa.gov.au/dataset/mrwa-road-network
+https://catalogue.data.wa.gov.au/dataset/mrwa-pavement-and-surfacing-state
+These layers and additional historical TOPO250K roads are CC BY 4.0.
+Selected WA road and track geometry transformed, matched, rounded, grouped and indexed with aliases. Possible names are inferred.
+Overture Maps Foundation transportation, TomTom, © OpenStreetMap contributors (ODbL 1.0).
+https://docs.overturemaps.org/attribution/
+Wikidata contributors (CC0). https://www.wikidata.org/wiki/Wikidata:Licensing
+Full derivative atlas available alongside this notice as atlas.zip and in signed updates as wa-N-database/atlas.zip.
+https://github.com/Gayb0iiiii/wa-maps-data/releases
 Guide references and aliases only. https://trailswa.com.au/trails/trail-types/4wd
 Lennard Track name, DBCA https://library.dbca.wa.gov.au/FullTextFiles/023854.pdf
 Based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)
@@ -19,6 +32,6 @@ Derived network available alongside this notice as roads.bin.
 
 Westward 4WD guide directory · ODbL 1.0
 https://github.com/Gayb0iiiii/wa-maps-data/tree/westward/wa-tracks
-Reference points and mapped sections © OpenStreetMap contributors, via Geofabrik and the WA starter atlas.
+Reference points and mapped sections © OpenStreetMap contributors, via Geofabrik and the WA atlas.
 Guide facts sourced from Trails WA and 4WDing Australia. See each record for the individual source.
 Area references are approximate. Confirm current access, permits and seasonal restrictions with managers.

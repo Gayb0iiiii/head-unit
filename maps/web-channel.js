@@ -1,4 +1,4 @@
-// Browser metadata only. Pin this module independently of the feed.
+// Pin the channel verifier independently of the feed.
 const pin='c47d23ea5dd24c7d0a85c8d742d759d82c95fbb03badde8ee1d74d043662c0f0'
 const bytes=new TextEncoder()
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')
@@ -36,7 +36,14 @@ export async function verifyChannel(input,floor) {
   const digest=hex(await crypto.subtle.digest('SHA-256',raw))
   requireOK(floor && Number.isSafeInteger(floor.sequence) && floor.sequence>0 && hash(floor.digest) &&
     (c.sequence>floor.sequence || (c.sequence===floor.sequence && digest===floor.digest)))
-  return Object.freeze({sequence:c.sequence,digest,osm:c.osm})
+  const result={sequence:c.sequence,digest,osm:c.osm}
+  if(Object.hasOwn(c.sources,'tracks')){
+    const t=c.sources.tracks,a=t?.archive
+    requireOK(hash(a?.sha256) && Number.isSafeInteger(a.size) && a.size>0 && a.size<=48000000 &&
+      typeof t.stale==='boolean')
+    result.atlas=Object.freeze({sha256:a.sha256,size:a.size,stale:t.stale||c.sources.ga?.stale===true})
+  }
+  return Object.freeze(result)
 }
 
 // Public status only. Require both the current immutable GitHub release and
@@ -52,7 +59,7 @@ async function read(url,limit,accept,signal){
   try{
     while(true){
       const {done,value}=await reader.read()
-      if(done)return data.slice(0,n)
+      if(done)return n===limit?data:data.slice(0,n)
       requireOK(n+value.length<=limit)
       data.set(value,n)
       n+=value.length
@@ -82,5 +89,32 @@ export async function checkFeed(){
     if(previous!==null)await verifyChannel(raw,JSON.parse(previous))
     localStorage.setItem(key,JSON.stringify(result))
     return result
+  })
+}
+
+// Accept only the data companion in the matching immutable database release.
+// URLs are constructed locally. Never fetch code, graph tiles or arbitrary URLs.
+export async function readAtlas(channel){
+  const {sequence,atlas}=channel
+  const tag='wa-'+sequence+'-database'
+  const signal=AbortSignal.timeout(180000)
+  const meta=await read(api+'tags/'+tag,262144,'application/vnd.github+json',signal)
+  const release=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(meta))
+  requireOK(release.tag_name===tag && release.immutable===true && release.draft===false && release.prerelease===true)
+  const assets=release.assets.filter(a=>a.name==='atlas.zip')
+  const a=assets[0]
+  requireOK(assets.length===1 && a.state==='uploaded' && Number.isSafeInteger(a.id) && a.id>0 &&
+    a.size===atlas.size && a.digest==='sha256:'+atlas.sha256)
+  const data=await read(api+'assets/'+a.id,a.size,'application/octet-stream',signal)
+  requireOK(data.length===a.size && hex(await crypto.subtle.digest('SHA-256',data))===atlas.sha256)
+  return data
+}
+
+// A second tab may have verified a newer channel during the download.
+export function commitAtlas(channel,install){
+  const key='westward.verified-channel.v1'
+  return navigator.locks.request(key,async()=>{
+    requireOK(JSON.parse(localStorage.getItem(key))?.digest===channel.digest)
+    await install()
   })
 }
