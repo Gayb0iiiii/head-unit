@@ -90,6 +90,20 @@ function home(tab=0){
  button(out,'Atlas credits','info',async()=>{const id=serial,txt=await (await fetch('./credits.txt')).text();if(id!==serial)return;reset();back();el('p',txt).style.overflowWrap='anywhere'}).append('Atlas credits')
  const link=el('a','Postcodes · Matthew Proctor ↗');link.href='https://github.com/matthewproctor/australianpostcodes'
  button(out,'Check updates','refresh-cw',()=>{sync(true);updateDirectory(true);updateAtlas(true);roadStatus()},'primary').append('Check updates')
+ if(!window.westwardHost){
+  const label=el('p','Signed WA feed · Status only, separate from installed maps')
+  const check=button(out,'Check signed feed','refresh-cw',async()=>{
+   if(!navigator.onLine){label.textContent='Offline · Maps unchanged';return}
+   check.disabled=true
+   label.textContent='Checking signed WA feed…'
+   try{
+    const result=await (await import('./web-channel.js')).checkFeed()
+    label.textContent=result?'Verified WA feed · #'+result.sequence+' · OSM '+result.osm+' · Maps unchanged':'No public WA release found · Maps unchanged'
+   }catch{label.textContent='Could not verify WA feed · Maps unchanged'}
+   finally{check.disabled=false}
+  })
+  check.append('Check signed feed')
+ }
  el('p','Map data © OpenStreetMap contributors. Online address searches use Nominatim. Local road graph © OpenStreetMap contributors via Geofabrik · ODbL 1.0.')
  }
 }
